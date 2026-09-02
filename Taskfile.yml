@@ -1,0 +1,105 @@
+# Taskfile for the 3D ShapeNetCore classifiers.
+# Requires go-task: https://taskfile.dev  (`task <name>`)
+#
+# All Python runs happen inside the local micromamba env that carries the
+# CUDA build of PyTorch + PyTorch3D. The env lives in ./.mamba (git-ignored).
+
+version: "3"
+
+env:
+  MAMBA_ROOT_PREFIX: "{{.ROOT_DIR}}/.mamba"
+
+vars:
+  MAMBA: "{{.ROOT_DIR}}/bin/micromamba"
+  ENV_PREFIX: "{{.ROOT_DIR}}/.mamba/envs/shapenet"
+  # Run a command inside the project env.
+  RUN: "{{.ROOT_DIR}}/bin/micromamba run -p {{.ROOT_DIR}}/.mamba/envs/shapenet"
+  # Common training hyper-parameters (override on the CLI, e.g. `task train-pointnet EPOCHS=50`).
+  EPOCHS: "30"
+  BATCH_SIZE: "32"
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  # ---------------------------------------------------------------- setup ----
+  install-micromamba:
+    desc: Download the local micromamba binary (if missing)
+    status:
+      - test -x {{.MAMBA}}
+    cmds:
+      - mkdir -p bin
+      - curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj bin/micromamba
+      - "{{.MAMBA}} --version"
+
+  setup:
+    desc: Create the CUDA PyTorch + PyTorch3D environment
+    deps: [install-micromamba]
+    status:
+      - test -x {{.ENV_PREFIX}}/bin/python
+    cmds:
+      - CONDA_OVERRIDE_CUDA=12.4 {{.MAMBA}} create -y -p {{.ENV_PREFIX}} -c conda-forge
+        python=3.11 pytorch-gpu pytorch3d numpy matplotlib
+      - task: check
+
+  check:
+    desc: Print environment / GPU / library versions
+    cmds:
+      - "{{.RUN}} python -c \"import torch, pytorch3d; print('torch', torch.__version__, '| cuda', torch.cuda.is_available(), '| pytorch3d', pytorch3d.__version__)\""
+
+  # ------------------------------------------------------------- training ----
+  train-voxel:
+    desc: Train the 3D CNN classifier (voxels)
+    cmds:
+      - "{{.RUN}} python scripts/train_voxel_cnn.py --epochs {{.EPOCHS}} --batch-size {{.BATCH_SIZE}} {{.CLI_ARGS}}"
+
+  train-mesh:
+    desc: Train the Mesh GCN classifier (PyTorch3D)
+    cmds:
+      - "{{.RUN}} python scripts/train_mesh_gcn.py --epochs {{.EPOCHS}} --batch-size 16 {{.CLI_ARGS}}"
+
+  train-pointnet:
+    desc: Train the PointNet classifier (point clouds)
+    cmds:
+      - "{{.RUN}} python scripts/train_pointnet.py --epochs {{.EPOCHS}} --batch-size {{.BATCH_SIZE}} {{.CLI_ARGS}}"
+
+  train-all:
+    desc: Train all three classifiers sequentially
+    cmds:
+      - task: train-voxel
+      - task: train-mesh
+      - task: train-pointnet
+
+  # ---------------------------------------------------------- comparison ----
+  compare:
+    desc: Print the side-by-side comparison table and save a plot
+    cmds:
+      - "{{.RUN}} python scripts/compare.py --plot"
+
+  all:
+    desc: Train every classifier then compare them
+    cmds:
+      - task: train-all
+      - task: compare
+
+  # -------------------------------------------------------------- smoke ------
+  smoke:
+    desc: Fast end-to-end check of all three pipelines on a tiny subset
+    cmds:
+      - "{{.RUN}} python scripts/train_voxel_cnn.py --limit-per-class 20 --epochs 2 --num-workers 0"
+      - "{{.RUN}} python scripts/train_pointnet.py --limit-per-class 20 --epochs 2 --num-workers 0"
+      - "{{.RUN}} python scripts/train_mesh_gcn.py --limit-per-class 20 --epochs 2 --batch-size 8 --num-workers 0"
+      - "{{.RUN}} python scripts/compare.py"
+
+  # -------------------------------------------------------------- clean ------
+  clean:
+    desc: Remove cached inputs and results (keeps the env)
+    cmds:
+      - rm -rf cache results
+
+  clean-all:
+    desc: Remove cache, results and the micromamba environment
+    cmds:
+      - rm -rf cache results .mamba

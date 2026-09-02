@@ -1,1 +1,15 @@
-PyTorch3D
+# Core deep learning stack
+# NOTE: PyTorch and PyTorch3D wheels require Python 3.9-3.12 (not 3.13/3.14).
+# Install torch matching your CUDA version, e.g. for CUDA 12.1:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1
+numpy>=1.24
+
+# PyTorch3D (meshes, GraphConv, point sampling).
+# Prefer a prebuilt wheel/conda package matching your torch+CUDA; otherwise it
+# builds from source. See:
+# https://github.com/facebookresearch/pytorch3d/blob/main/INSTALL.md
+pytorch3d
+
+# Optional: plots for the comparison script
+matplotlib>=3.7

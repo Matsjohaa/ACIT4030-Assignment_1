@@ -217,4 +217,12 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-Data/
+Data/**
+!Data/ShapeNetCore/
+Data/ShapeNetCore/**
+!Data/ShapeNetCore/.gitkeep
+
+# Project artifacts (generated at runtime)
+cache/
+results/
+.mamba/
