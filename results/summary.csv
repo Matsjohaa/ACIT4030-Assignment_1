@@ -1,0 +1,4 @@
+model,modality,test_accuracy,best_val_accuracy,num_parameters,train_seconds,acc_bathtub,acc_cellphone,acc_clock,acc_display,acc_laptop
+3D CNN (voxels),voxels,0.9229,0.9521,876453,170.5,0.9766,0.9440,0.8163,0.9085,0.9710
+Mesh GCN (PyTorch3D),mesh,0.9178,0.9315,217093,232.5,0.9844,0.9200,0.8163,0.9146,0.9420
+PointNet (point cloud),point_cloud,0.9349,0.9401,3471054,133.2,0.9844,0.9600,0.8265,0.9268,0.9710

@@ -224,5 +224,4 @@ Data/ShapeNetCore/**
 
 # Project artifacts (generated at runtime)
 cache/
-results/
 .mamba/
